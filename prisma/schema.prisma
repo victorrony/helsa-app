@@ -1,0 +1,43 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String
+  accessCode String   @unique
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+  shifts     Shift[]
+}
+
+model Category {
+  id        Int    @id @default(autoincrement())
+  name      String
+  baseValue Float // Hourly base rate
+  users     User[]
+}
+
+model Shift {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  date      DateTime // Start time of the shift
+  duration  Int      // Duration in hours (2, 4, 6, 8)
+  type      String   // "DIURNAL", "NOCTURNAL", "HOLIDAY", "HOLIDAY_NOCTURNAL"
+  value     Float    // Calculated value
+  createdAt DateTime @default(now())
+
+  @@unique([date]) // Exclusive selection: only one user per time slot? Or one shift per user?
+  // Re-reading requirements: "Uma vez que as horas de um turno são selecionadas e salvas para um usuário, elas ficam inativas e não podem ser selecionadas por outros usuários."
+  // Ideally this means a specific timeslot.
+  // We will enforcement uniqueness on the combination of date/time if we treat 'date' as exact start time slot.
+}
